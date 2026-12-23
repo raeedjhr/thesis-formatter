@@ -52,3 +52,13 @@
 .docx-preview-host .docx-wrapper > section.docx table {
   border-collapse: collapse;
 }
+
+button:not(:disabled){cursor:pointer}
+:focus-visible{outline:3px solid #4338ca;outline-offset:2px}
+.docx-preview-host .docx-wrapper {min-width:max-content}
+@media(max-width:640px){
+ button {min-height:40px}
+ input,select,textarea {font-size:16px}
+ header.sticky {position:static}
+ main .grid > * {min-width:0}
+}

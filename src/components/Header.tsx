@@ -29,7 +29,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Brand */}
         <div className="flex items-center gap-3">
@@ -46,7 +46,7 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-500">
-              In-place OOXML thesis &amp; academic paper formatter
+              Format a Word document
             </p>
           </div>
         </div>
@@ -55,7 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-3 py-1 text-xs font-medium text-emerald-800 lg:flex">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
           <span>
-            100% Private — Processed locally in your browser. Your thesis is never uploaded to any server.
+            Your document stays in this browser.
           </span>
         </div>
 
@@ -69,7 +69,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <button
               type="button"
-              onClick={() => onUnitChange('cm')}
+              onClick={() => onUnitChange('cm')} aria-pressed={unit === 'cm'}
               className={`rounded-md px-2.5 py-1 transition ${
                 unit === 'cm'
                   ? 'bg-white text-indigo-900 shadow-xs'
@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onUnitChange('in')}
+              onClick={() => onUnitChange('in')} aria-pressed={unit === 'in'}
               className={`rounded-md px-2.5 py-1 transition ${
                 unit === 'in'
                   ? 'bg-white text-indigo-900 shadow-xs'
@@ -98,7 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
             title="Export formatting settings as JSON"
           >
             <Download className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Export JSON</span>
+            <span className="inline">Export settings</span>
           </button>
 
           <button
@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
             title="Import formatting settings from JSON"
           >
             <Upload className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Import</span>
+            <span className="inline">Import</span>
           </button>
           <input
             ref={fileInputRef}
@@ -124,7 +124,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="flex items-center justify-center gap-1.5 border-t border-emerald-100 bg-emerald-50/70 px-4 py-1 text-[11px] font-medium text-emerald-800 lg:hidden">
         <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-600" />
         <span className="truncate">
-          100% Private — Processed locally in your browser. Never uploaded.
+          Your document stays in this browser.
         </span>
       </div>
     </header>

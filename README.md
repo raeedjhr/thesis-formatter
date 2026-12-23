@@ -18,7 +18,7 @@
   - *Custom Presets* — Save/load in `localStorage` and export/import as JSON.
 - **Smart Requirement Parser (No API Key):** Paste university guideline text (e.g., `"Left margin 3 cm, right 2.5 cm, top 2.5 cm, bottom 2.5 cm, Times New Roman 12pt, 1.5 line spacing, justified, A4"`) and auto-fill all controls instantly.
 - **Granular Format Controls (`cm` / `in` toggle):** Page size, orientation, margins, header/footer distance, font family, font size, force black text, direct formatting cleanup, line spacing, paragraph spacing, alignment, first-line indent, widow/orphan control, Heading 1/2/3 hierarchy, page numbering (`None`, `Top-Right`, `Bottom-Center`, `Bottom-Right`), Different First Page (`w:titlePg`), optional running header, and table/caption typography.
-- **Live Before / After Preview & Compliance Audit:** Powered by `docx-preview` with zoom controls (`50%`–`150%`) and a clear compliance checklist.
+- **Live Before / After Preview & Compliance Audit:** Powered by `docx-preview` with zoom controls (`25%`–`150%`) and a formatting checklist. On a phone use Preview & download to jump past the controls. Check the final pagination in Word.
 
 ---
 
@@ -35,7 +35,7 @@
 ## Local Development
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 

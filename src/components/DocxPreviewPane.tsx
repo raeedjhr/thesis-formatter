@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { renderAsync } from 'docx-preview';
 import {
   Download,
   FileText,
   Loader2,
   RotateCcw,
-  Sparkles,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -33,14 +31,14 @@ export const DocxPreviewPane: React.FC<DocxPreviewPaneProps> = ({
 }) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const renderSeqRef = useRef(0);
-  const [zoom, setZoom] = useState(85);
+  const [zoom, setZoom] = useState(window.innerWidth < 640 ? 38 : 85);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [isRendering, setIsRendering] = useState(false);
 
   const activeBuffer = previewMode === 'after' ? afterBuffer : beforeBuffer;
 
   useEffect(() => {
-    if (!hostRef.current || !activeBuffer) return;
+    if (!hostRef.current || !activeBuffer) { renderSeqRef.current++; hostRef.current?.replaceChildren(); setIsRendering(false); return; }
 
     const seq = ++renderSeqRef.current;
     const container = hostRef.current;
@@ -52,7 +50,7 @@ export const DocxPreviewPane: React.FC<DocxPreviewPaneProps> = ({
 
     // Render into a detached element first to avoid flashing blank states
     const scratch = document.createElement('div');
-    renderAsync(bufferCopy, scratch, undefined, {
+    import('docx-preview').then(({ renderAsync }) => renderAsync(bufferCopy, scratch, undefined, {
       className: 'docx',
       inWrapper: true,
       ignoreWidth: false,
@@ -67,7 +65,7 @@ export const DocxPreviewPane: React.FC<DocxPreviewPaneProps> = ({
       renderFooters: true,
       renderFootnotes: true,
       renderEndnotes: true,
-    })
+    }))
       .then(() => {
         if (renderSeqRef.current !== seq) return;
         container.replaceChildren(...Array.from(scratch.childNodes));
@@ -94,7 +92,7 @@ export const DocxPreviewPane: React.FC<DocxPreviewPaneProps> = ({
             <button
               type="button"
               disabled={!hasDocument}
-              onClick={() => onPreviewModeChange('before')}
+              onClick={() => onPreviewModeChange('before')} aria-pressed={previewMode === 'before'}
               className={`rounded-md px-3 py-1 transition ${
                 previewMode === 'before'
                   ? 'bg-white text-slate-900 shadow-xs'
@@ -106,7 +104,7 @@ export const DocxPreviewPane: React.FC<DocxPreviewPaneProps> = ({
             <button
               type="button"
               disabled={!hasDocument}
-              onClick={() => onPreviewModeChange('after')}
+              onClick={() => onPreviewModeChange('after')} aria-pressed={previewMode === 'after'}
               className={`rounded-md px-3 py-1 transition ${
                 previewMode === 'after'
                   ? 'bg-indigo-900 text-white shadow-xs'
@@ -126,11 +124,11 @@ export const DocxPreviewPane: React.FC<DocxPreviewPaneProps> = ({
         </div>
 
         {/* Zoom + Download */}
-        <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 sm:flex">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 sm:flex">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(50, z - 10))}
+              onClick={() => setZoom((z) => Math.max(25, z - 10))}
               className="rounded p-1 text-slate-600 hover:bg-slate-100"
               aria-label="Zoom out"
             >
@@ -149,7 +147,7 @@ export const DocxPreviewPane: React.FC<DocxPreviewPaneProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setZoom(85)}
+              onClick={() => setZoom(window.innerWidth < 640 ? 38 : 85)}
               className="rounded p-1 text-slate-500 hover:bg-slate-100"
               aria-label="Reset zoom"
               title="Reset zoom"
@@ -165,7 +163,7 @@ export const DocxPreviewPane: React.FC<DocxPreviewPaneProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-900 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-900/20 transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
-            Format &amp; Download .docx
+            Download .docx
           </button>
         </div>
       </div>
@@ -181,34 +179,28 @@ export const DocxPreviewPane: React.FC<DocxPreviewPaneProps> = ({
               Live Document Preview
             </h3>
             <p className="mt-2 max-w-md text-sm text-slate-500">
-              Upload your Microsoft Word thesis on the left or load our sample multi-chapter thesis
-              to see real-time page margins, typography, headings, tables, equations, and page
-              numbers.
+              Choose a Word file to compare the original and formatted pages.
             </p>
             <button
               type="button"
               onClick={onLoadSample}
               className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-indigo-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-800"
             >
-              <Sparkles className="h-4 w-4 text-amber-300" />
+              
               Try Sample Thesis (.docx)
             </button>
           </div>
-        ) : renderError ? (
+        ) : (<>
+          {renderError && (
           <div className="flex h-full flex-col items-center justify-center px-6 text-center">
             <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               Preview error: {renderError}
             </p>
           </div>
-        ) : (
+        )}
           <div
-            className="docx-preview-host origin-top transition-transform duration-150"
-            style={{
-              transform: `scale(${zoom / 100})`,
-              width: `${100 / (zoom / 100)}%`,
-            }}
-            ref={hostRef}
-          />
+            className="docx-preview-host" style={{zoom:zoom / 100}} ref={hostRef}
+          /></>
         )}
       </div>
     </section>

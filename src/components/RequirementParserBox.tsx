@@ -42,7 +42,7 @@ export const RequirementParserBox: React.FC<RequirementParserBoxProps> = ({
         </button>
       </div>
 
-      <textarea
+      <textarea aria-label="University requirements"
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={3}
@@ -52,7 +52,7 @@ export const RequirementParserBox: React.FC<RequirementParserBoxProps> = ({
 
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-[11px] text-slate-400">
-          Local regex parser · no AI API key needed
+          Check the detected values before downloading.
         </span>
         <button
           type="button"

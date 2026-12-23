@@ -4,7 +4,7 @@ import {
   FunctionSquare,
   Image as ImageIcon,
   RefreshCw,
-  Sparkles,
+  BookOpen,
   Table2,
   UploadCloud,
 } from 'lucide-react';
@@ -58,6 +58,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
       />
 
       {!summary ? (
+        <>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -69,7 +70,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click();
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click(); }
           }}
           className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition ${
             isDragging
@@ -81,11 +82,12 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
             <UploadCloud className="h-5 w-5" />
           </div>
           <p className="text-sm font-semibold text-slate-900">
-            {isLoading ? 'Reading document…' : 'Drop your thesis (.docx) here'}
+            {isLoading ? 'Reading document…' : 'Choose a Word file (.docx)'}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            or click to browse · images, tables, equations &amp; links preserved
+            or drop it here
           </p>
+        </div>
           <button
             type="button"
             disabled={isLoading}
@@ -93,12 +95,12 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
               e.stopPropagation();
               onLoadSample();
             }}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-800 disabled:opacity-60"
+            className="mt-3 w-full inline-flex items-center gap-1.5 rounded-lg bg-indigo-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-800 disabled:opacity-60"
           >
-            <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+            <BookOpen className="h-3.5 w-3.5" />
             Try Sample Thesis (.docx)
           </button>
-        </div>
+        </>
       ) : (
         <div
           onDragOver={(e) => {

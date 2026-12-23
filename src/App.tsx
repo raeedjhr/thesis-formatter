@@ -25,7 +25,6 @@ import {
   saveCustomPreset,
 } from './lib/presets';
 import { formatDocx, inspectDocx } from './lib/docxFormatter';
-import { generateSampleThesisDocx } from './lib/sampleDocxGenerator';
 import { applyConfigPatch } from './lib/requirementParser';
 
 export function App(): React.ReactElement {
@@ -45,6 +44,7 @@ export function App(): React.ReactElement {
   const [previewMode, setPreviewMode] = useState<'before' | 'after'>('after');
   const [toast, setToast] = useState<string | null>(null);
 
+  const loadSeq = useRef(0);
   const formatSeqRef = useRef(0);
 
   const showToast = useCallback((message: string) => {
@@ -63,6 +63,7 @@ export function App(): React.ReactElement {
 
     const seq = ++formatSeqRef.current;
     setIsFormatting(true);
+    setFormatResult(null);
 
     const timer = window.setTimeout(() => {
       formatDocx(originalBuffer.slice(0), config)
@@ -86,24 +87,26 @@ export function App(): React.ReactElement {
   }, [originalBuffer, config]);
 
   const handleLoadBuffer = useCallback(
-    async (buffer: ArrayBuffer, fileName: string, fileSizeBytes: number) => {
+    async (buffer: ArrayBuffer, fileName: string, fileSizeBytes: number, version: number) => {
       setIsLoadingFile(true);
       setUploadError(null);
       try {
         const docSummary = await inspectDocx(buffer.slice(0), fileName, fileSizeBytes);
+        if (version !== loadSeq.current) return;
         setOriginalBuffer(buffer);
         setOriginalFileName(fileName);
         setSummary(docSummary);
         setPreviewMode('after');
         showToast(`Loaded "${fileName}"`);
       } catch (err) {
+        if (version !== loadSeq.current) return;
         setUploadError(
           err instanceof Error
             ? err.message
             : 'Could not read this file. Please upload a valid Microsoft Word .docx document.',
         );
       } finally {
-        setIsLoadingFile(false);
+        if (version === loadSeq.current) setIsLoadingFile(false);
       }
     },
     [showToast],
@@ -115,18 +118,29 @@ export function App(): React.ReactElement {
         setUploadError('Please upload a .docx file (Microsoft Word Open XML format).');
         return;
       }
-      const buffer = await file.arrayBuffer();
-      await handleLoadBuffer(buffer, file.name, file.size);
+      const version = ++loadSeq.current;
+      setIsLoadingFile(true);
+      try {
+        const buffer = await file.arrayBuffer();
+        if (version === loadSeq.current) await handleLoadBuffer(buffer, file.name, file.size, version);
+      } catch {
+        if (version === loadSeq.current) {
+          setUploadError('Cannot read this file. Choose another Word document.');
+          setIsLoadingFile(false);
+        }
+      }
     },
     [handleLoadBuffer],
   );
 
   const handleLoadSample = useCallback(async () => {
+    const version = ++loadSeq.current;
     setIsLoadingFile(true);
     setUploadError(null);
     try {
+      const { generateSampleThesisDocx } = await import('./lib/sampleDocxGenerator');
       const sample = await generateSampleThesisDocx();
-      await handleLoadBuffer(sample.arrayBuffer, sample.fileName, sample.fileSizeBytes);
+      if (version === loadSeq.current) await handleLoadBuffer(sample.arrayBuffer, sample.fileName, sample.fileSizeBytes, version);
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : 'Failed to generate sample thesis document.',
@@ -215,21 +229,9 @@ export function App(): React.ReactElement {
     [showToast],
   );
 
-  const handleDownload = useCallback(async () => {
-    if (!originalBuffer) return;
-    let blobToSave = formatResult?.blob ?? null;
-    if (!blobToSave) {
-      setIsFormatting(true);
-      try {
-        const fresh = await formatDocx(originalBuffer.slice(0), config);
-        setFormatResult(fresh);
-        blobToSave = fresh.blob;
-      } finally {
-        setIsFormatting(false);
-      }
-    }
-    if (!blobToSave) return;
-
+  const handleDownload = useCallback(() => {
+    if (!formatResult || isLoadingFile || isFormatting) return;
+    const blobToSave = formatResult.blob;
     const cleanName = originalFileName || 'thesis.docx';
     const downloadName = cleanName.toLowerCase().startsWith('formatted_')
       ? cleanName
@@ -244,7 +246,7 @@ export function App(): React.ReactElement {
     a.remove();
     URL.revokeObjectURL(url);
     showToast(`Downloaded ${downloadName}`);
-  }, [originalBuffer, originalFileName, formatResult, config, showToast]);
+  }, [originalFileName, formatResult, isLoadingFile, isFormatting, showToast]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -267,6 +269,7 @@ export function App(): React.ReactElement {
               onLoadSample={handleLoadSample}
             />
 
+            {summary && <a className="block rounded-lg bg-indigo-900 p-3 text-center text-sm text-white lg:hidden" href="#preview">Preview &amp; download</a>}
             <PresetSelector
               activePresetId={activePresetId}
               customPresets={customPresets}
@@ -282,14 +285,14 @@ export function App(): React.ReactElement {
           </div>
 
           {/* Right Column: Live Preview & Audit Summary */}
-          <div className="space-y-4 lg:sticky lg:top-[76px] lg:self-start">
+          <div id="preview" className="scroll-mt-40 min-w-0 space-y-4 lg:sticky lg:top-[76px] lg:self-start">
             <DocxPreviewPane
               hasDocument={Boolean(originalBuffer)}
               beforeBuffer={originalBuffer}
               afterBuffer={formatResult?.arrayBuffer ?? null}
               previewMode={previewMode}
               onPreviewModeChange={setPreviewMode}
-              isFormatting={isFormatting}
+              isFormatting={isFormatting || isLoadingFile}
               onDownload={handleDownload}
               onLoadSample={handleLoadSample}
             />
@@ -300,12 +303,11 @@ export function App(): React.ReactElement {
       </main>
 
       <footer className="mt-8 border-t border-slate-200/80 bg-white/60 px-4 py-4 text-center text-xs text-slate-500">
-        ThesisFormat runs 100% locally in your browser using JSZip &amp; OOXML XML editing. Zero
-        backend, zero tracking, zero file uploads.
+        Review the downloaded copy in Word before submitting. Page breaks can differ from the preview.
       </footer>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg shadow-slate-900/20">
+        <div role="status" className="pointer-events-none fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg shadow-slate-900/20">
           {toast}
         </div>
       )}
